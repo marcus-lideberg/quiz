@@ -1,0 +1,546 @@
+
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Quiz</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f6f7f9;--card:#fff;--text:#1a1d21;--muted:#6b7280;--accent:#2563eb;--ok:#15803d;--bad:#b91c1c;--border:#d8dce2;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111316;--card:#1c2026;--text:#e8eaed;--muted:#9aa3ad;--accent:#60a5fa;--ok:#4ade80;--bad:#f87171;--border:#2e343c;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#111316;--card:#1c2026;--text:#e8eaed;--muted:#9aa3ad;--accent:#60a5fa;--ok:#4ade80;--bad:#f87171;--border:#2e343c;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:640px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:20px;margin-bottom:16px}
+h1,h2{margin:0 0 8px}
+.muted{color:var(--muted)}
+input{font:inherit;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);width:100%;margin:4px 0}
+input[type=checkbox]{width:auto;margin:0}
+button{font:inherit;padding:10px 16px;border-radius:8px;border:1px solid var(--border);background:var(--card);color:var(--text);cursor:pointer}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;width:100%;margin-top:8px}
+button.ghost{padding:4px 10px;font-size:14px}
+button.big{font-size:17px;text-align:left;width:100%;margin:6px 0;padding:14px}
+button.big.sel{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+button:disabled{opacity:.5}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.err{color:var(--bad);min-height:1.2em}
+.ok{color:var(--ok);min-height:1.2em}
+.qedit{border:1px solid var(--border);border-radius:10px;padding:12px;margin:12px 0}
+.opt{display:flex;align-items:center;gap:8px;padding:6px 10px;border:1px solid var(--border);border-radius:8px;margin:6px 0}
+.opt input[type=radio]{flex:none;width:auto;margin:0}
+.opt input:not([type]){flex:1;border:0;padding:4px;background:transparent}
+.wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--border)}
+.big-q{font-size:22px;font-weight:600;margin:8px 0 16px}
+.bar{height:6px;background:var(--border);border-radius:3px;margin:0 0 14px;overflow:hidden}
+.fill{height:100%;background:var(--accent);transition:width .3s}
+.qcard{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:22px 18px;margin-bottom:16px;text-align:center}
+.qcard .big-q{font-size:24px;line-height:1.3;margin:6px 0 0}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.tile{min-height:130px;border:0;border-radius:14px;color:#fff;font-size:19px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:12px;text-align:center;cursor:pointer;box-shadow:0 5px 0 rgba(0,0,0,.28);word-break:break-word}
+.tile .shape{font-size:26px;opacity:.9}
+.tile:active:not(:disabled){transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.28)}
+.tile.t0{background:#e21b3c}.tile.t1{background:#1368ce}.tile.t2{background:#c78a00}.tile.t3{background:#26890c}
+.tile.locked{opacity:.3;cursor:default;box-shadow:none}
+.tile.chosen{opacity:1;outline:4px solid var(--text);outline-offset:2px;transform:translateY(3px);box-shadow:none}
+.status{text-align:center;min-height:1.5em;margin:8px 0}
+</style>
+</head>
+<body>
+<main>
+  <div id="app"><div class="card"><p class="muted">Ansluter…</p></div></div>
+</main>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, onAuthStateChanged, signInAnonymously, signInWithPopup, GoogleAuthProvider, signOut }
+  from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, collection, getDocs, onSnapshot }
+  from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+// ====== 1. KLISTRA IN DINA FIREBASE-UPPGIFTER H\u00c4R ======
+const firebaseConfig = {
+  apiKey: "AIzaSyDSbVhaB4ou4bP-5zyoXKb-wAzY_yvVZQA",
+  authDomain: "quiz-a4bdb.firebaseapp.com",
+  projectId: "quiz-a4bdb",
+  appId: "1:320512661776:web:690a9bc553e5870ae86d95"
+};
+// ====== 2. DIN ADMIN-E-POST (samma som Google-kontot du loggar in med) ======
+const ADMIN_EMAIL = "marcus.lideberg@gmail.com";
+// ==========================================================
+
+
+const $ = s => document.querySelector(s);
+const BASE = location.href.split("#")[0];
+
+function el(tag, attrs = {}, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") n.className = v;
+    else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+    else if (v === true) n.setAttribute(k, "");
+    else if (v !== false && v != null) n.setAttribute(k, String(v));
+  }
+  for (const c of kids.flat()) {
+    if (c == null || c === false) continue;
+    n.append(c.nodeType ? c : document.createTextNode(String(c)));
+  }
+  return n;
+}
+const card = (...kids) => el("div", { class: "card" }, ...kids);
+const setApp = (...nodes) => $("#app").replaceChildren(...nodes);
+
+let db = null, user = null, uid = null, canEdit = false;
+let unsub = null;
+
+// Deltagarens tillstånd
+let pName = "", pChoice = null, pBusy = false, lastSig = null, lastCtx = null;
+// Adminens tillstånd
+let qid = null, savedKey = [], draft = null, editorMsg = null;
+
+const picksFor = (v, id) => (v && v.byQuiz && v.byQuiz[id]) || (id === "main" && v && v.picks) || {};
+const isQuizDoc = d => d.id !== "key" && Array.isArray((d.data() || {}).questions);
+
+// ---------- Deltagare: lista med öppna quiz ----------
+async function renderParticipantList() {
+  if (!db) { setApp(card(el("p", {}, "Quizet kan inte laddas just nu."))); return; }
+  if (!uid) { setApp(card(el("h2", {}, "Logga in för att delta"), el("p", { class: "muted" }, "Du behöver vara inloggad för att kunna skicka svar."))); return; }
+  setApp(card(el("p", { class: "muted" }, "Laddar…")));
+  const snap = await db.collection("quiz").get();
+  const open = snap.docs.filter(isQuizDoc).filter(d => d.data().open && d.data().questions.length);
+  setApp(card(
+    el("h2", {}, "Välj quiz"),
+    open.length
+      ? open.map(d => el("button", { class: "big", onclick: () => { location.hash = d.id; } }, d.data().title || "Quiz"))
+      : el("p", { class: "muted" }, "Inget quiz är öppet just nu."),
+    el("button", { onclick: () => renderParticipantList() }, "Uppdatera")
+  ));
+}
+
+// ---------- Deltagare: ett quiz ----------
+function waiting(quiz, text) {
+  return card(el("h2", {}, quiz && quiz.title ? quiz.title : "Quiz"), el("p", { class: "muted" }, text));
+}
+
+const SHAPES = ["\u25B2", "\u25C6", "\u25CF", "\u25A0"];
+
+async function renderParticipant(id, force) {
+  if (!db) { setApp(card(el("p", {}, "Quizet kan inte laddas just nu."))); return; }
+  if (!uid) { setApp(card(el("h2", {}, "Logga in f\u00f6r att delta"), el("p", { class: "muted" }, "Du beh\u00f6ver vara inloggad f\u00f6r att kunna skicka svar."))); return; }
+  const qSnap = await db.doc("quiz/" + id).get();
+  const quiz = qSnap.exists ? qSnap.data() : null;
+  const mSnap = await db.doc("answers/" + uid).get();
+  const mine = mSnap.exists ? mSnap.data() : null;
+
+  const cur = quiz && quiz.open ? (quiz.current ?? -1) : -1;
+  const q = cur >= 0 && quiz.questions ? quiz.questions[cur] : null;
+  const savedPick = mine ? picksFor(mine, id)[cur] : undefined;
+  const answered = savedPick !== undefined;
+  const sig = [id, cur, quiz && quiz.open, answered, !!mine, quiz && quiz.title].join("|");
+  if (!force && sig === lastSig) return;
+  lastSig = sig;
+  const ctx = id + "|" + cur;
+  if (ctx !== lastCtx) { pChoice = null; pBusy = false; lastCtx = ctx; }
+
+  if (!quiz) { setApp(waiting(null, "Hittar inget quiz med den h\u00e4r l\u00e4nken.")); return; }
+  if (!q) { setApp(waiting(quiz, "V\u00e4ntar p\u00e5 n\u00e4sta fr\u00e5ga\u2026")); return; }
+
+  const total = quiz.questions.length;
+  const last = cur === total - 1;
+
+  // Namn f\u00f6rst (bara f\u00f6rsta g\u00e5ngen)
+  if (!answered && !(mine && mine.name) && !pName.trim()) {
+    const nameMsg = el("p", { class: "err" });
+    const input = el("input", { placeholder: "Ditt namn", maxlength: "60", oninput: e => { pName = e.target.value; } });
+    setApp(card(
+      el("h2", {}, quiz.title || "Quiz"),
+      el("p", { class: "muted" }, "Vad heter du? Namnet visas f\u00f6r spelledaren."),
+      input,
+      nameMsg,
+      el("button", { class: "primary", onclick: () => {
+        if (!pName.trim()) { nameMsg.textContent = "Skriv ditt namn."; return; }
+        renderParticipant(id, true);
+      } }, "Forts\u00e4tt")
+    ));
+    return;
+  }
+
+  let errText = "";
+  const draw = () => {
+    const chosen = answered ? Number(savedPick) : pChoice;
+    const locked = answered || pBusy;
+    const statusText = errText
+      || (answered ? (last ? "Det var den sista fr\u00e5gan! V\u00e4nta p\u00e5 resultatet fr\u00e5n spelledaren." : "Svar l\u00e5st \u2713 V\u00e4nta p\u00e5 n\u00e4sta fr\u00e5ga.")
+        : pBusy ? "Skickar\u2026" : "Tryck p\u00e5 ett svar. Du kan inte \u00e4ndra det efter\u00e5t.");
+    setApp(
+      el("div", { class: "bar" }, el("div", { class: "fill", style: `width:${((cur + 1) / total) * 100}%` })),
+      el("div", { class: "qcard" },
+        el("div", { class: "muted" }, `${quiz.title || "Quiz"} \u00b7 Fr\u00e5ga ${cur + 1} av ${total}`),
+        el("div", { class: "big-q" }, q.q)),
+      el("div", { class: "tiles" },
+        q.options.map((o, oi) =>
+          el("button", {
+            class: `tile t${oi % 4}` + (locked ? " locked" : "") + (chosen === oi ? " chosen" : ""),
+            disabled: locked,
+            onclick: () => pick(oi)
+          }, el("span", { class: "shape" }, SHAPES[oi % 4]), o))),
+      el("p", { class: errText ? "status err" : "status muted" }, statusText)
+    );
+  };
+
+  async function pick(oi) {
+    if (pBusy || answered) return;
+    pBusy = true; pChoice = oi; errText = "";
+    draw();
+    try {
+      const n = (mine && mine.name) || pName.trim();
+      const byQuiz = { ...((mine && mine.byQuiz) || {}) };
+      byQuiz[id] = { ...picksFor(mine, id), [cur]: oi };
+      await db.doc("answers/" + uid).set({ name: n, byQuiz, at: new Date().toISOString() });
+      lastSig = null;
+      renderParticipant(id, true);
+    } catch (e) {
+      pBusy = false; pChoice = null;
+      errText = "Kunde inte skicka. F\u00f6rs\u00f6k igen.";
+      draw();
+    }
+  }
+
+  draw();
+}
+
+// ---------- Admin: lista med alla quiz ----------
+function adminGate() {
+  if (!db) { setApp(card(el("p", {}, "Adminsidan kan inte laddas just nu."))); return false; }
+  if (canEdit) return true;
+  const msg = el("p", { class: "err" });
+  setApp(card(
+    el("h2", {}, "Adminsida"),
+    el("p", { class: "muted" }, "Logga in med administrat\u00f6rens Google-konto."),
+    el("button", { class: "primary", onclick: async () => {
+      try { await loginAdmin(); } catch (e) { msg.textContent = "Fel konto eller inloggningen avbr\u00f6ts."; }
+    } }, "Logga in med Google"),
+    msg));
+  return false;
+}
+
+async function renderAdminList() {
+  if (!adminGate()) return;
+  setApp(card(el("p", { class: "muted" }, "Laddar…")));
+  const snap = await db.collection("quiz").get();
+  const quizzes = snap.docs.filter(isQuizDoc);
+  const create = el("button", { class: "primary" }, "+ Nytt quiz");
+  create.onclick = async () => {
+    create.disabled = true;
+    const id = "q-" + Math.random().toString(36).slice(2, 8);
+    await db.doc("quiz/" + id).set({ title: "Nytt quiz", open: false, current: -1, questions: [] });
+    location.hash = "admin-" + id;
+  };
+  setApp(card(
+    el("h2", {}, "Dina quiz"),
+    quizzes.length ? quizzes.map(d => {
+      const v = d.data();
+      return el("div", { class: "qedit" },
+        el("div", { class: "row" },
+          el("div", {}, el("strong", {}, v.title || "Quiz"),
+            el("div", { class: "muted" }, `${v.questions.length} frågor · ${v.open ? "öppet" : "stängt"}`)),
+          el("button", { onclick: () => { location.hash = "admin-" + d.id; } }, "Hantera")));
+    }) : el("p", { class: "muted" }, "Inga quiz än."),
+    create
+  ));
+}
+
+// ---------- Admin: ett quiz ----------
+async function renderAdminQuiz(id) {
+  if (!adminGate()) return;
+  qid = id;
+  setApp(card(el("p", { class: "muted" }, "Laddar…")));
+  const qs = await db.doc("quiz/" + id).get();
+  if (!qs.exists) { setApp(card(el("p", {}, "Quizet finns inte."), el("button", { onclick: () => { location.hash = "admin"; } }, "← Alla quiz"))); return; }
+  let ks = await db.doc("keys/" + id).get();
+  if (!ks.exists && id === "main") ks = await db.doc("quiz/key").get();
+  savedKey = ks.exists ? (ks.data().correct || []) : [];
+  const data = qs.data();
+  draft = {
+    title: data.title || "",
+    open: !!data.open,
+    current: data.current ?? -1,
+    questions: (data.questions || []).map((q, i) => ({ q: q.q, options: [...q.options], correct: savedKey[i] ?? 0 }))
+  };
+
+  const presenter = el("div", { id: "presenter" });
+  const editor = el("div", {});
+  editorMsg = el("p", { class: "ok" });
+  renderEditor(editor);
+
+  setApp(
+    card(el("button", { class: "ghost", onclick: () => { location.hash = "admin"; } }, "← Alla quiz")),
+    card(el("h2", {}, "Presentatör"), presenter),
+    card(el("h2", {}, "Redigera quiz"), editor),
+    card(
+      el("div", { class: "row" }, el("h2", {}, "Resultat"), el("button", { onclick: () => loadResults() }, "Uppdatera")),
+      el("div", { id: "results" })
+    ),
+    manageCard(id)
+  );
+  renderPresenter(presenter);
+  loadResults();
+}
+
+function manageCard(id) {
+  const box = el("div", {});
+  const link = BASE + "#" + id;
+  const msg = el("p", { class: "muted" });
+  async function shareLink() {
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: draft.title || "Quiz", text: "Gå med i quizet:", url: link });
+        return;
+      }
+    } catch (e) { if (e && e.name === "AbortError") return; }
+    try {
+      await navigator.clipboard.writeText(link);
+      msg.textContent = "Länken är kopierad ✓";
+    } catch (e) {
+      const inp = box.querySelector("input");
+      if (inp) inp.select();
+      msg.textContent = "Markera och kopiera länken manuellt.";
+    }
+  }
+  function show(state) {
+    if (state === "reset") {
+      box.replaceChildren(
+        el("p", {}, "Alla svar för det här quizet raderas och frågan döljs. Vill du börja om?"),
+        el("div", { class: "row" },
+          el("button", { onclick: () => show("idle") }, "Avbryt"),
+          el("button", { class: "primary", onclick: doReset }, "Ja, börja om")));
+    } else if (state === "delete") {
+      box.replaceChildren(
+        el("p", {}, "Quizet och alla dess svar raderas för alltid. Är du säker?"),
+        el("div", { class: "row" },
+          el("button", { onclick: () => show("idle") }, "Avbryt"),
+          el("button", { class: "primary", onclick: doDelete }, "Ja, ta bort")));
+    } else {
+      box.replaceChildren(
+        el("p", { class: "muted" }, "Deltagarlänk för det här quizet:"),
+        el("input", { value: link, readonly: true, onclick: e => e.target.select() }),
+        el("button", { class: "primary", onclick: shareLink }, "Dela länk"),
+        el("div", { class: "row" },
+          el("button", { onclick: () => show("reset") }, "Börja om"),
+          el("button", { onclick: () => show("delete") }, "Ta bort quiz")),
+        msg);
+    }
+  }
+  async function clearAnswers() {
+    const snap = await db.collection("answers").get();
+    await Promise.all(snap.docs.map(async d => {
+      const v = d.data() || {};
+      const byQuiz = { ...(v.byQuiz || {}) };
+      delete byQuiz[id];
+      const nv = { ...v, byQuiz };
+      if (id === "main") delete nv.picks;
+      await db.doc("answers/" + d.id).set(nv);
+    }));
+  }
+  async function doReset() {
+    try {
+      await clearAnswers();
+      await db.doc("quiz/" + id).update({ current: -1 });
+      draft.current = -1;
+      renderPresenter($("#presenter"));
+      loadResults();
+      msg.textContent = "Quizet är återställt ✓";
+    } catch (e) { msg.textContent = "Kunde inte återställa."; }
+    show("idle");
+  }
+  async function doDelete() {
+    try {
+      await clearAnswers();
+      await db.doc("quiz/" + id).delete();
+      await db.doc("keys/" + id).delete();
+      location.hash = "admin";
+    } catch (e) { msg.textContent = "Kunde inte ta bort."; show("idle"); }
+  }
+  show("idle");
+  return card(el("h2", {}, "Hantera"), box);
+}
+
+async function setCurrent(box, n) {
+  try {
+    await db.doc("quiz/" + qid).update({ current: n });
+    draft.current = n;
+    renderPresenter(box);
+  } catch (e) {
+    box.replaceChildren(el("p", { class: "err" }, "Spara quizet först (under Redigera quiz)."));
+  }
+}
+
+async function renderPresenter(box) {
+  if (!box) return;
+  const total = draft.questions.length;
+  const cur = draft.current ?? -1;
+  const status = cur < 0 || cur >= total ? "Ingen fråga visas för deltagarna" : `Visar fråga ${cur + 1} av ${total}`;
+  let counter = el("p", { class: "muted" }, "");
+  if (cur >= 0 && cur < total) {
+    const snap = await db.collection("answers").get();
+    const n = snap.docs.filter(d => picksFor(d.data(), qid)[cur] !== undefined).length;
+    counter = el("p", { class: "muted" }, `${n} svar på den här frågan`);
+  }
+  box.replaceChildren(
+    el("p", {}, el("strong", {}, status)),
+    counter,
+    el("div", { class: "row" },
+      el("button", { disabled: cur <= 0 || total === 0, onclick: () => setCurrent(box, cur - 1) }, "◀ Föregående"),
+      el("button", { disabled: cur >= total - 1 || total === 0, onclick: () => setCurrent(box, cur < 0 ? 0 : cur + 1) }, "Nästa ▶"),
+      el("button", { disabled: cur < 0, onclick: () => setCurrent(box, -1) }, "Dölj fråga")),
+    el("button", { class: "ghost", onclick: () => renderPresenter(box) }, "Uppdatera antal svar"),
+    el("p", { class: "muted" }, "Deltagarna ser bara frågan och svarsalternativen som visas nu. Kryssa i \"Öppet för deltagare\" under Redigera quiz.")
+  );
+}
+
+function renderEditor(box) {
+  box.replaceChildren(
+    el("input", { value: draft.title, placeholder: "Quizets titel", oninput: e => { draft.title = e.target.value; } }),
+    el("label", { class: "row" },
+      el("span", {}, "Öppet för deltagare"),
+      el("input", { type: "checkbox", checked: draft.open, onchange: e => { draft.open = e.target.checked; } })),
+    ...draft.questions.map((q, qi) =>
+      el("div", { class: "qedit" },
+        el("div", { class: "row" },
+          el("strong", {}, `Fråga ${qi + 1}`),
+          el("button", { class: "ghost", onclick: () => { draft.questions.splice(qi, 1); renderEditor(box); } }, "Ta bort")),
+        el("input", { value: q.q, placeholder: "Frågetext", oninput: e => { q.q = e.target.value; } }),
+        q.options.map((o, oi) =>
+          el("label", { class: "opt" },
+            el("input", { type: "radio", name: "c" + qi, checked: q.correct === oi, onchange: () => { q.correct = oi; } }),
+            el("input", { value: o, placeholder: `Svar ${oi + 1}`, oninput: e => { q.options[oi] = e.target.value; } }))))),
+    el("button", {
+      onclick: () => { draft.questions.push({ q: "", options: ["", "", "", ""], correct: 0 }); renderEditor(box); }
+    }, "+ Lägg till fråga"),
+    el("button", { class: "primary", onclick: () => saveQuiz(box) }, "Spara quiz"),
+    editorMsg
+  );
+}
+
+async function saveQuiz(box) {
+  const clean = draft.questions
+    .filter(q => q.q.trim())
+    .map(q => ({ q: q.q.trim(), options: q.options.map(o => o.trim()), correct: q.correct }));
+  if (!clean.length) { editorMsg.className = "err"; editorMsg.textContent = "Lägg till minst en fråga."; return; }
+  if (clean.some(q => q.options.some(o => !o))) { editorMsg.className = "err"; editorMsg.textContent = "Fyll i alla svarsalternativ."; return; }
+  try {
+    const cur = Math.min(draft.current ?? -1, clean.length - 1);
+    await Promise.all([
+      db.doc("quiz/" + qid).set({
+        title: draft.title.trim() || "Quiz",
+        open: draft.open,
+        current: cur,
+        questions: clean.map(q => ({ q: q.q, options: q.options }))
+      }),
+      db.doc("keys/" + qid).set({ correct: clean.map(q => q.correct) })
+    ]);
+    savedKey = clean.map(q => q.correct);
+    draft.questions = clean;
+    draft.current = cur;
+    renderEditor(box);
+    editorMsg.className = "ok";
+    editorMsg.textContent = "Sparat ✓";
+    renderPresenter($("#presenter"));
+  } catch (e) {
+    editorMsg.className = "err";
+    editorMsg.textContent = "Kunde inte spara.";
+  }
+}
+
+async function loadResults() {
+  const box = $("#results");
+  if (!box) return;
+  box.replaceChildren(el("p", { class: "muted" }, "Laddar…"));
+  const snap = await db.collection("answers").get();
+  const total = savedKey.length;
+  const rows = snap.docs.map(d => {
+    const v = d.data() || {};
+    const picks = picksFor(v, qid);
+    const answeredAny = Object.keys(picks).length > 0;
+    const score = savedKey.filter((k, i) => picks[i] === k).length;
+    return { name: v.name || "(namnlös)", score, answeredAny, at: v.at || "" };
+  }).filter(r => r.answeredAny)
+    .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name, "sv"));
+
+  if (!rows.length) { box.replaceChildren(el("p", { class: "muted" }, "Inga svar än.")); return; }
+  box.replaceChildren(el("div", { class: "wrap" },
+    el("table", {},
+      el("tr", {}, el("th", {}, "Namn"), el("th", {}, "Poäng"), el("th", {}, "Senast")),
+      rows.map(r => el("tr", {},
+        el("td", {}, r.name),
+        el("td", {}, `${r.score} / ${total}`),
+        el("td", {}, r.at ? new Date(r.at).toLocaleString("sv-SE") : ""))))));
+}
+
+// ---------- Start ----------
+function route() {
+  if (unsub) { unsub(); unsub = null; }
+  lastSig = null;
+  const h = location.hash.slice(1);
+  if (h === "admin") renderAdminList();
+  else if (h.startsWith("admin-")) renderAdminQuiz(h.slice(6));
+  else if (h) {
+    renderParticipant(h, true);
+    if (db) unsub = db.doc("quiz/" + h).onSnapshot(() => renderParticipant(h, false), () => {});
+  } else renderParticipantList();
+}
+
+// ---------- Firebase ----------
+const fbApp = initializeApp(firebaseConfig);
+const auth = getAuth(fbApp);
+const fs = getFirestore(fbApp);
+const wrap = s => ({ exists: s.exists(), id: s.id, data: () => s.data() });
+
+db = {
+  doc: p => {
+    const r = doc(fs, p);
+    return {
+      get: async () => wrap(await getDoc(r)),
+      set: d => setDoc(r, d),
+      update: d => updateDoc(r, d),
+      delete: () => deleteDoc(r),
+      onSnapshot: (next, err) => onSnapshot(r, s => next(wrap(s)), err)
+    };
+  },
+  collection: p => ({ get: () => getDocs(collection(fs, p)) })
+};
+
+function refreshUser() {
+  const u = auth.currentUser;
+  uid = u ? u.uid : null;
+  canEdit = !!(u && u.email && u.emailVerified &&
+    u.email.toLowerCase() === ADMIN_EMAIL.toLowerCase());
+}
+
+async function loginAdmin() {
+  await signInWithPopup(auth, new GoogleAuthProvider());
+  refreshUser();
+  if (!canEdit) {
+    await signOut(auth);
+    await signInAnonymously(auth);
+    refreshUser();
+    throw new Error("not admin");
+  }
+  route();
+}
+
+(async () => {
+  try {
+    await new Promise(res => { const un = onAuthStateChanged(auth, u => { un(); res(u); }); });
+    if (!auth.currentUser) await signInAnonymously(auth);
+    refreshUser();
+  } catch (e) {
+    db = null;
+  }
+  addEventListener("hashchange", route);
+  route();
+})();
+</script>
+</body>
+</html>
