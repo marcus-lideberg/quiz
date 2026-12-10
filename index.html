@@ -71,14 +71,13 @@ import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, collection, ge
 
 // ====== 1. KLISTRA IN DINA FIREBASE-UPPGIFTER H\u00c4R ======
 const firebaseConfig = {
-  apiKey: "AIzaSyDSbVhaB4ou4bP-5zyoXKb-wAzY_yvVZQA",
-  authDomain: "quiz-a4bdb.firebaseapp.com",
-  projectId: "quiz-a4bdb",
-  appId: "1:320512661776:web:690a9bc553e5870ae86d95"
+  apiKey: "KLISTRA_IN",
+  authDomain: "KLISTRA_IN",
+  projectId: "KLISTRA_IN",
+  appId: "KLISTRA_IN"
 };
 // ====== 2. DIN ADMIN-E-POST (samma som Google-kontot du loggar in med) ======
-const ADMIN_EMAIL = "marcus.lideberg@gmail.com";
-// const ADMIN_EMAIL = "veronicalideberg@gmail.com";
+const ADMIN_EMAIL = "din.epost@gmail.com";
 // ==========================================================
 
 
@@ -137,6 +136,8 @@ const sameSet = (a, b) => {
   const x = [...new Set(arr(a))].sort(), y = [...new Set(arr(b))].sort();
   return x.length === y.length && x.every((v, i) => v === y[i]);
 };
+// Flera rätta svar: det räcker att spelarens svar är ett av de rätta
+const hit = (pick, key) => arr(pick).some(p => arr(key).includes(p));
 const LAST_MSG = "Det var den sista frågan! Vänta tills alla har svarat så presenterar spelledaren resultaten.";
 
 function waiting(quiz, text) {
@@ -178,12 +179,12 @@ async function renderParticipant(id, force) {
     const rows = quiz.questions.map((qq, i) => {
       const right = arr(quiz.reveal[i]);
       const mineArr = arr(picks[i]);
-      const ok = mineArr.length > 0 && sameSet(mineArr, right);
+      const ok = mineArr.length > 0 && hit(mineArr, right);
       if (ok) score++;
       return el("div", { class: "res " + (ok ? "good" : "wrong") },
         el("div", { class: "row" }, el("strong", {}, `${i + 1}. ${qq.q}`), el("span", { class: "mark" }, ok ? "✓" : "✗")),
         el("div", {}, "Ditt svar: ", mineArr.length ? mineArr.map(n => qq.options[n]).join(", ") : "Inget svar"),
-        ok ? null : el("div", { class: "muted" }, "Rätt svar: ", right.map(n => qq.options[n]).join(", ")));
+        ok ? null : el("div", { class: "muted" }, "Rätt svar: ", right.map(n => qq.options[n]).join(" eller ")));
     });
     setApp(card(
       el("h2", {}, quiz.title || "Quiz"),
@@ -196,7 +197,7 @@ async function renderParticipant(id, force) {
 
   const total = quiz.questions.length;
   const last = cur === total - 1;
-  const multi = !!q.multi;
+  const multi = false; // spelaren väljer alltid ett svar; är flera rätta räknas något av dem
 
   // Namn först (bara första gången)
   if (!answered && !(mine && mine.name) && !pName.trim()) {
@@ -537,7 +538,7 @@ function renderEditor(box) {
           el("input", { type: "number", min: "5", max: "600", value: draft.seconds,
             oninput: e => { draft.seconds = Math.max(5, Math.min(600, Number(e.target.value) || 30)); } }))
       : el("p", { class: "muted" }, "Tid av: du byter fråga själv när du vill."),
-    el("p", { class: "muted" }, "Bocka i alla rätta svar. Är flera rätta måste spelarna välja alla rätta för att få poäng."),
+    el("p", { class: "muted" }, "Bocka i de svar som är rätta. Är flera rätta räcker det att spelaren väljer något av dem."),
     ...draft.questions.map((q, qi) =>
       el("div", { class: "qedit" },
         el("div", { class: "row" },
@@ -601,7 +602,7 @@ async function loadResults() {
     const v = d.data() || {};
     const picks = picksFor(v, qid);
     const answeredAny = Object.keys(picks).length > 0;
-    const score = savedKey.filter((k, i) => picks[i] !== undefined && sameSet(picks[i], k)).length;
+    const score = savedKey.filter((k, i) => picks[i] !== undefined && hit(picks[i], k)).length;
     return { name: v.name || "(namnlös)", score, answeredAny, at: v.at || "" };
   }).filter(r => r.answeredAny)
     .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name, "sv"));
