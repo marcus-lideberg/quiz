@@ -45,6 +45,8 @@ th,td{text-align:left;padding:8px;border-bottom:1px solid var(--border)}
 .tile.locked{opacity:.3;cursor:default;box-shadow:none}
 .tile.chosen{opacity:1;outline:4px solid var(--text);outline-offset:2px;transform:translateY(3px);box-shadow:none}
 .status{text-align:center;min-height:1.5em;margin:8px 0}
+select{font:inherit;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);width:100%;margin:4px 0}
+.fld{display:block;margin:8px 0;color:var(--muted)}
 .row input[type=number]{width:90px;text-align:right}
 .opt input[type=checkbox]{flex:none;width:auto;margin:0}
 .timer{position:relative;height:30px;background:var(--border);border-radius:15px;margin:0 0 14px;overflow:hidden}
@@ -306,6 +308,256 @@ function adminGate() {
   return false;
 }
 
+// ---------- Färdiga frågor (tema × nivå) ----------
+const BANK = {
+  "Jul": {
+    "Enkel": [
+      ["Vilket datum är julafton?", ["22 december", "24 december", "25 december", "31 december"], 1],
+      ["Vem kommer med julklapparna i Sverige?", ["Tomten", "Påskkärringen", "Lucia", "Näcken"], 0],
+      ["Vilken färg har tomtens luva traditionellt?", ["Blå", "Grön", "Röd", "Gul"], 2],
+      ["Vilken kryddig kaka bakas ofta till jul?", ["Pepparkakor", "Punschrullar", "Kanelbullar", "Prinsesstårta"], 0],
+      ["Hur många söndagar är det i advent?", ["2", "3", "4", "5"], 2],
+      ["Vilket djur drar tomtens släde?", ["Hästar", "Renar", "Hundar", "Älgar"], 1]
+    ],
+    "Medel": [
+      ["Vilken dag firas Lucia i Sverige?", ["13 december", "6 december", "24 december", "1 december"], 0],
+      ["Vilket kött är vanligast på det svenska julbordet?", ["Julskinka", "Kalkon", "Lammstek", "Biff"], 0],
+      ["Vad heter programmet många svenskar ser klockan 15 på julafton?", ["Kalle Anka och hans vänner önskar God Jul", "Pippi Långstrump", "Bamse", "Pelle Svanslös"], 0],
+      ["Från vilket land kommer traditionen med julgran?", ["Tyskland", "Italien", "Spanien", "Japan"], 0],
+      ["Vad heter den gröna figuren som försöker stjäla julen?", ["Grinchen", "Shrek", "Hulken", "Yoda"], 0],
+      ["Vem är snål i Dickens En julsaga?", ["Ebenezer Scrooge", "Oliver Twist", "Sherlock Holmes", "Peter Pan"], 0]
+    ],
+    "Svår": [
+      ["Vilket år sändes Kalle Anka första gången på julafton i svensk TV?", ["1959", "1969", "1979", "1989"], 0],
+      ["Vad kallas helgdagen den 6 januari?", ["Trettondedag jul", "Annandag jul", "Tjugondedag Knut", "Nyårsdagen"], 0],
+      ["Vilket datum är tjugondedag Knut?", ["13 januari", "6 januari", "20 januari", "1 februari"], 0],
+      ["Vilken svensk stad är känd för sin stora julbock av halm?", ["Gävle", "Umeå", "Malmö", "Växjö"], 0],
+      ["Vem skrev dikten Tomten från 1881?", ["Viktor Rydberg", "Astrid Lindgren", "Selma Lagerlöf", "Elsa Beskow"], 0],
+      ["Vilken sorts fisk är lutfisk gjord på?", ["Torsk eller liknande fisk", "Lax", "Sill", "Makrill"], 0]
+    ]
+  },
+  "Påsk": {
+    "Enkel": [
+      ["Vilket djur förknippas ofta med påsk?", ["Kanin", "Haj", "Älg", "Lejon"], 0],
+      ["Vad brukar man gömma och leta efter på påsken?", ["Ägg", "Skor", "Nycklar", "Bollar"], 0],
+      ["Vilken veckodag är påskdagen?", ["Söndag", "Lördag", "Fredag", "Onsdag"], 0],
+      ["Vilka klär ofta ut sig till påskkärringar?", ["Barn", "Tomtar", "Pirater", "Riddare"], 0],
+      ["Vad kallas riset som man pyntar med till påsk?", ["Påskris", "Julgran", "Midsommarstång", "Adventsljus"], 0],
+      ["Vad äter man ofta på påskbordet?", ["Sill, ägg och lax", "Pizza", "Hamburgare", "Sushi"], 0]
+    ],
+    "Medel": [
+      ["Vad firar man på påskdagen enligt kristen tro?", ["Jesu uppståndelse", "Jesu födelse", "Pingstens gåva", "Alla helgons dag"], 0],
+      ["Vad kallas torsdagen före påsk?", ["Skärtorsdag", "Fettisdag", "Kristi himmelsfärd", "Valborg"], 0],
+      ["Vilken veckodag är annandag påsk?", ["Måndag", "Tisdag", "Söndag", "Lördag"], 0],
+      ["I vilka månader kan påskdagen infalla?", ["Mars eller april", "Maj eller juni", "Februari", "Oktober"], 0],
+      ["Vad är en påskkärring enligt traditionen?", ["En häxa på kvast", "En tomte", "En ängel", "En drake"], 0],
+      ["Vad heter den gula blomman som blommar vid påsk?", ["Påsklilja", "Ros", "Solros", "Maskros"], 0]
+    ],
+    "Svår": [
+      ["Vad kallas veckan före påsk?", ["Stilla veckan", "Julveckan", "Sportlovet", "Pingstveckan"], 0],
+      ["Vilken regel avgör påskdagens datum?", ["Första söndagen efter vårfullmånen", "Alltid 1 april", "Sista söndagen i mars", "Andra söndagen i april"], 0],
+      ["Hur många dagar varar fastan före påsk (utan söndagarna)?", ["40", "30", "50", "20"], 0],
+      ["Vilket språk kommer ordet påsk ursprungligen från (via Pesach)?", ["Hebreiska", "Kinesiska", "Isländska", "Finska"], 0],
+      ["Vilken dag firas till minne av Jesu korsfästelse?", ["Långfredagen", "Skärtorsdagen", "Annandag påsk", "Påskafton"], 0],
+      ["Vilken veckodag är påskafton?", ["Lördag", "Fredag", "Söndag", "Torsdag"], 0]
+    ]
+  },
+  "Sport": {
+    "Enkel": [
+      ["Hur många spelare har ett fotbollslag på planen?", ["11", "9", "7", "15"], 0],
+      ["Vilken sport spelar man på is med puck?", ["Ishockey", "Fotboll", "Golf", "Tennis"], 0],
+      ["Vilken sport använder racket och en liten gul boll över ett nät?", ["Tennis", "Basket", "Simning", "Handboll"], 0],
+      ["Hur många poäng ger ett mål i fotboll?", ["1", "2", "3", "5"], 0],
+      ["Vilken sport spelar man med en korg högt upp?", ["Basket", "Rugby", "Ishockey", "Bowling"], 0],
+      ["Vilken sport är Zlatan Ibrahimović känd för?", ["Fotboll", "Tennis", "Golf", "Boxning"], 0]
+    ],
+    "Medel": [
+      ["Hur många spelare är det på planen i ett handbollslag (med målvakt)?", ["7", "11", "5", "9"], 0],
+      ["Vilket land har vunnit flest fotbolls-VM för herrar?", ["Brasilien", "Tyskland", "Sverige", "Italien"], 0],
+      ["Vilken sport spelas i Wimbledon?", ["Tennis", "Golf", "Rugby", "Bowling"], 0],
+      ["Ungefär hur långt är ett maratonlopp?", ["42 km", "21 km", "10 km", "100 km"], 0],
+      ["Vem vann Wimbledon fem år i rad 1976–1980?", ["Björn Borg", "Stefan Edberg", "Mats Wilander", "Thomas Enqvist"], 0],
+      ["Vilken sport är Armand Duplantis känd för?", ["Stavhopp", "Höjdhopp", "Längdhopp", "Kulstötning"], 0]
+    ],
+    "Svår": [
+      ["Vilket år arrangerades sommar-OS i Stockholm?", ["1912", "1936", "1948", "1952"], 0],
+      ["Vilket land vann fotbolls-VM för herrar 2018?", ["Frankrike", "Kroatien", "Tyskland", "Brasilien"], 0],
+      ["Vilket land vann fotbolls-VM för herrar 2022?", ["Argentina", "Frankrike", "Brasilien", "Marocko"], 0],
+      ["Vilken stad var värd för sommar-OS 2016?", ["Rio de Janeiro", "Tokyo", "London", "Peking"], 0],
+      ["Vilket lag har vunnit flest Champions League-titlar?", ["Real Madrid", "FC Barcelona", "Liverpool", "Bayern München"], 0],
+      ["Hur många poäng ger en touchdown i amerikansk fotboll?", ["6", "3", "7", "10"], 0]
+    ]
+  },
+  "Musik": {
+    "Enkel": [
+      ["Vilket instrument har svarta och vita tangenter?", ["Piano", "Fiol", "Trumpet", "Gitarr"], 0],
+      ["Hur många strängar har en vanlig gitarr?", ["6", "4", "8", "12"], 0],
+      ["Vilken grupp sjöng Dancing Queen?", ["ABBA", "Roxette", "Europe", "Kent"], 0],
+      ["Vilket instrument slår man på med trumpinnar?", ["Trummor", "Flöjt", "Harpa", "Fiol"], 0],
+      ["Vad kallas en person som sjunger?", ["Sångare", "Dansare", "Kock", "Målare"], 0],
+      ["Vilket instrument blåser man i och har tre ventiler?", ["Trumpet", "Gitarr", "Piano", "Dragspel"], 0]
+    ],
+    "Medel": [
+      ["Från vilket land kommer The Beatles?", ["Storbritannien", "USA", "Kanada", "Australien"], 0],
+      ["Vilken svensk grupp sjöng The Look och It Must Have Been Love?", ["Roxette", "Ace of Base", "ABBA", "Europe"], 0],
+      ["Vem vann Eurovision 2012 med Euphoria?", ["Loreen", "Zara Larsson", "Robyn", "Tove Lo"], 0],
+      ["Hur många olika toner finns i en durskala (do–re–mi–fa–sol–la–si)?", ["7", "5", "8", "12"], 0],
+      ["Vilken svensk DJ gjorde Wake Me Up?", ["Avicii", "Alesso", "Eric Prydz", "Axwell"], 0],
+      ["Vilken grupp sjöng All That She Wants?", ["Ace of Base", "ABBA", "Roxette", "Army of Lovers"], 0]
+    ],
+    "Svår": [
+      ["Vilket år vann ABBA Eurovision med Waterloo?", ["1974", "1970", "1978", "1982"], 0],
+      ["Vem vann Eurovision 2015 med Heroes?", ["Måns Zelmerlöw", "Eric Saade", "Robin Bengtsson", "John Lundvik"], 0],
+      ["Vem komponerade Für Elise?", ["Ludwig van Beethoven", "Mozart", "Bach", "Chopin"], 0],
+      ["Vem skrev Fyra årstider?", ["Antonio Vivaldi", "Mozart", "Verdi", "Haydn"], 0],
+      ["Vilken musikstil är kopplad till staden New Orleans?", ["Jazz", "Schlager", "Techno", "Folkmusik"], 0],
+      ["Vem skrev Eine kleine Nachtmusik?", ["Mozart", "Beethoven", "Bach", "Brahms"], 0]
+    ]
+  }
+};
+
+// ---------- Fler frågor (nu 12 per tema och nivå) ----------
+const EXTRA = {
+  "Jul": {
+    "Enkel": [
+      ["Vem föddes enligt julberättelsen?", ["Jesus", "Moses", "Noa", "Josef"], 0],
+      ["Vilken årstid firar vi jul?", ["Vinter", "Sommar", "Vår", "Höst"], 0],
+      ["Vad hänger man ofta i julgranen?", ["Julkulor", "Tomater", "Skidor", "Hattar"], 0],
+      ["Vilket randigt rött och vitt godis har formen av en käpp?", ["Polkagris", "Lakrits", "Chokladägg", "Gelehallon"], 0],
+      ["Vilken varm, kryddig dryck är vanlig i advent?", ["Glögg", "Cola", "Lemonad", "Sodavatten"], 0],
+      ["Vad får man ofta av tomten?", ["Julklappar", "Skolböcker", "Tandborstar", "Paraplyer"], 0]
+    ],
+    "Medel": [
+      ["Vilken växt hänger man ofta i taket och kysser under?", ["Mistel", "Tulpan", "Ros", "Kaktus"], 0],
+      ["Vad kallas 26 december?", ["Annandag jul", "Tjugondedag jul", "Lucia", "Nyårsafton"], 0],
+      ["Vad kallas de fyra veckorna före jul?", ["Advent", "Fastan", "Pingst", "Karneval"], 0],
+      ["Vilken av dessa är en av tomtens renar?", ["Rudolf", "Bambi", "Dumbo", "Simba"], 0],
+      ["Vilken film handlar om Kevin som blir ensam kvar hemma under julen?", ["Ensam hemma", "Hemma bäst", "Mamma Mia", "Karate Kid"], 0],
+      ["Vad är gömt i risgrynsgröten enligt traditionen?", ["En mandel", "En nyckel", "En sten", "En boll"], 0]
+    ],
+    "Svår": [
+      ["Från vilket land kommer Lucia-traditionen ursprungligen (heliga Lucia från Syrakusa)?", ["Italien", "Norge", "Finland", "Tyskland"], 0],
+      ["Vilken månad firar många ortodoxa kristna jul?", ["Januari", "Februari", "November", "Mars"], 0],
+      ["I vilket land kommer adventskalendern ursprungligen ifrån?", ["Tyskland", "Sverige", "USA", "Frankrike"], 0],
+      ["Vilken stad i Finland har Tomtens by?", ["Rovaniemi", "Helsingfors", "Åbo", "Tammerfors"], 0],
+      ["Vem komponerade musiken till Jul, jul, strålande jul?", ["Gustaf Nordqvist", "Evert Taube", "Carl Michael Bellman", "Alice Tegnér"], 0],
+      ["Vilka gåvor gav de tre vise männen?", ["Guld, rökelse och myrra", "Guld, silver och brons", "Salt, peppar och kanel", "Mjöl, socker och smör"], 0]
+    ]
+  },
+  "Påsk": {
+    "Enkel": [
+      ["Vad gör man ofta med ägg inför påsk?", ["Målar dem", "Planterar dem", "Sjunger för dem", "Kastar dem"], 0],
+      ["Vilket djur kläcks ur ett hönsägg?", ["Kyckling", "Valp", "Kattunge", "Gris"], 0],
+      ["Vad är påskägg ofta fyllda med?", ["Godis", "Sand", "Vatten", "Böcker"], 0],
+      ["Vilken årstid infaller påsken?", ["Våren", "Hösten", "Sommaren", "Vintern"], 0],
+      ["Vilken färg har nykläckta kycklingar ofta?", ["Gula", "Blå", "Lila", "Svarta"], 0],
+      ["Vilken sötsak är vanlig på påsk?", ["Chokladägg", "Lussekatter", "Pepparkakor", "Glögg"], 0]
+    ],
+    "Medel": [
+      ["Vad firar man på skärtorsdagen?", ["Den sista måltiden", "Jesu födelse", "Uppståndelsen", "Pingst"], 0],
+      ["Vilken läsk dricker många svenskar vid påsk?", ["Påskmust", "Julmust", "Glögg", "Saft"], 0],
+      ["Från vilket land kommer traditionen med påskharen?", ["Tyskland", "Italien", "Kanada", "Japan"], 0],
+      ["Hur många dagar är det mellan långfredagen och påskdagen?", ["2", "1", "3", "7"], 0],
+      ["Vilket färdmedel har påskkärringen?", ["Kvast", "Cykel", "Rymdraket", "Bil"], 0],
+      ["Vilket djur symboliserar Jesus i kristen påsktradition?", ["Lammet", "Lejonet", "Hajen", "Örnen"], 0]
+    ],
+    "Svår": [
+      ["Vad kallas söndagen före påsk?", ["Palmsöndagen", "Pingstdagen", "Trefaldighet", "Midsommardagen"], 0],
+      ["Vilken helgdag infaller 39 dagar efter påskdagen?", ["Kristi himmelsfärd", "Pingst", "Midsommar", "Alla helgons dag"], 0],
+      ["Vilken kristen helg infaller sju veckor efter påsk?", ["Pingst", "Advent", "Allhelgona", "Valborg"], 0],
+      ["Vart flyger påskkärringarna enligt svensk folktro?", ["Blåkulla", "Lappland", "Trollhättan", "Mars"], 0],
+      ["Vilken gudinna har det engelska ordet Easter sitt ursprung i?", ["Eostre", "Freja", "Athena", "Isis"], 0],
+      ["Vilket djur lägger världens största ägg?", ["Struts", "Höna", "Albatross", "Pingvin"], 0]
+    ]
+  },
+  "Sport": {
+    "Enkel": [
+      ["Hur många spelare har ett basketlag på planen?", ["5", "7", "11", "3"], 0],
+      ["Vilket redskap använder man i golf?", ["Klubba", "Racket", "Åra", "Cykel"], 0],
+      ["Hur många ringar har OS-symbolen?", ["5", "4", "6", "7"], 0],
+      ["Vilken sport åker man skidor och stavar i spåret?", ["Längdskidåkning", "Simning", "Boxning", "Bowling"], 0],
+      ["Vad kallas det när man slår bollen med huvudet i fotboll?", ["Nick", "Skott", "Passning", "Tackling"], 0],
+      ["Vilken sport utövas i en bassäng?", ["Simning", "Fotboll", "Ishockey", "Golf"], 0]
+    ],
+    "Medel": [
+      ["Från vilket land kommer sporten sumo?", ["Japan", "Kina", "Brasilien", "Kanada"], 0],
+      ["Hur många set måste man vinna i en herrmatch i Grand Slam-tennis (bäst av fem)?", ["3", "2", "5", "4"], 0],
+      ["Vilken svensk ishockeylegend kallas Foppa?", ["Peter Forsberg", "Mats Sundin", "Henrik Lundqvist", "Nicklas Lidström"], 0],
+      ["Vilken idrott utövar Sarah Sjöström?", ["Simning", "Friidrott", "Skidskytte", "Tennis"], 0],
+      ["Hur många spelare per lag är det på isen i ishockey (med målvakt)?", ["6", "5", "7", "11"], 0],
+      ["Vilket land var värd för fotbolls-VM 2014?", ["Brasilien", "Tyskland", "Ryssland", "Sydafrika"], 0]
+    ],
+    "Svår": [
+      ["Vilket land vann fotbolls-VM för herrar 2014?", ["Tyskland", "Argentina", "Nederländerna", "Brasilien"], 0],
+      ["Hur många Grand Slam-titlar i singel vann Björn Borg?", ["11", "7", "14", "9"], 0],
+      ["Vilken stad var värd för vinter-OS 2022?", ["Peking", "Pyeongchang", "Sotji", "Vancouver"], 0],
+      ["Vilket land har vunnit flest guldmedaljer i sommar-OS genom tiderna?", ["USA", "Kina", "Sovjetunionen", "Storbritannien"], 0],
+      ["Exakt hur lång är ett maratonlopp?", ["42,195 km", "40 km", "45 km", "50 km"], 0],
+      ["Vilket land vann OS-guld i herrarnas ishockey 2022?", ["Finland", "Sverige", "Kanada", "USA"], 0]
+    ]
+  },
+  "Musik": {
+    "Enkel": [
+      ["Vilket instrument spelar man med stråke?", ["Fiol", "Trumpet", "Gitarr", "Trummor"], 0],
+      ["Vad kallas en grupp som sjunger tillsammans?", ["Kör", "Orkester", "Teater", "Skola"], 0],
+      ["Vilket tunt, silverfärgat instrument blåser man i på tvären?", ["Flöjt", "Piano", "Trummor", "Harpa"], 0],
+      ["Från vilket land kommer ABBA?", ["Sverige", "Norge", "USA", "Tyskland"], 0],
+      ["Vad kallas en person som spelar piano?", ["Pianist", "Trumslagare", "Dirigent", "Kock"], 0],
+      ["Vilka djur sjunger man om i Små grodorna?", ["Grodor", "Kor", "Hundar", "Katter"], 0]
+    ],
+    "Medel": [
+      ["Vem sjöng Lush Life?", ["Zara Larsson", "Loreen", "Robyn", "Tove Lo"], 0],
+      ["Vem sjöng Dancing On My Own?", ["Robyn", "Zara Larsson", "Lykke Li", "Tove Lo"], 0],
+      ["Vilken grupp sjöng Bohemian Rhapsody?", ["Queen", "The Rolling Stones", "The Who", "Pink Floyd"], 0],
+      ["Vem kallas Kungen av pop?", ["Michael Jackson", "Elvis Presley", "Prince", "Justin Bieber"], 0],
+      ["Vilken svensk grupp sjöng The Final Countdown?", ["Europe", "Roxette", "Kent", "Ratata"], 0],
+      ["Vilken musikal handlar om lejonet Simba?", ["Lejonkungen", "Frost", "Aladdin", "Skönheten och odjuret"], 0]
+    ],
+    "Svår": [
+      ["Vem skrev operan Trollflöjten?", ["Mozart", "Wagner", "Verdi", "Puccini"], 0],
+      ["Vem komponerade baletten Svansjön?", ["Pjotr Tjajkovskij", "Beethoven", "Bach", "Verdi"], 0],
+      ["Vilken norsk tonsättare skrev Peer Gynt-sviten?", ["Edvard Grieg", "Jean Sibelius", "Carl Nielsen", "Franz Berwald"], 0],
+      ["Vilket år släpptes Michael Jacksons album Thriller?", ["1982", "1975", "1990", "1987"], 0],
+      ["Vem är gitarrist i The Rolling Stones?", ["Keith Richards", "Eric Clapton", "Jimmy Page", "Brian May"], 0],
+      ["Vem skrev Sjösala vals?", ["Evert Taube", "Cornelis Vreeswijk", "Carl Michael Bellman", "Ted Gärdestad"], 0]
+    ]
+  }
+};
+for (const t of Object.keys(EXTRA)) for (const l of Object.keys(EXTRA[t])) BANK[t][l].push(...EXTRA[t][l]);
+
+function autoCard() {
+  const fld = (label, sel) => el("label", { class: "fld" }, label, sel);
+  const themeSel = el("select", {}, Object.keys(BANK).map(t => el("option", { value: t }, t)));
+  const levelSel = el("select", {}, ["Enkel", "Medel", "Svår"].map(l => el("option", { value: l }, l)));
+  const countSel = el("select", {}, [4, 6, 8, 10, 12].map(n => el("option", { value: n, selected: n === 12 }, String(n))));
+  const msg = el("p", { class: "muted" });
+  const go = el("button", { class: "primary" }, "Skapa quiz");
+  go.onclick = async () => {
+    go.disabled = true; msg.textContent = "Skapar…";
+    try {
+      const t = themeSel.value, l = levelSel.value, n = Number(countSel.value);
+      const pool = [...BANK[t][l]].sort(() => Math.random() - 0.5).slice(0, n);
+      const questions = [], key = [];
+      pool.forEach(([q, opts, ci]) => {
+        const order = [0, 1, 2, 3].sort(() => Math.random() - 0.5);
+        questions.push({ q, options: order.map(i => opts[i]) });
+        key.push(String(order.indexOf(ci)));
+      });
+      const id = "q-" + Math.random().toString(36).slice(2, 8);
+      await Promise.all([
+        db.doc("quiz/" + id).set({ title: `${t} · ${l}`, open: false, current: -1, timed: false, seconds: 30, startedAt: 0, questions }),
+        db.doc("keys/" + id).set({ correct: key })
+      ]);
+      location.hash = "admin-" + id;
+    } catch (e) { go.disabled = false; msg.textContent = "Kunde inte skapa quizet."; }
+  };
+  return card(
+    el("h2", {}, "Skapa quiz automatiskt"),
+    el("p", { class: "muted" }, "Välj tema, nivå och antal frågor. Du kan redigera frågorna efteråt."),
+    fld("Tema", themeSel), fld("Nivå", levelSel), fld("Antal frågor", countSel),
+    go, msg);
+}
+
 async function renderAdminList() {
   if (!adminGate()) return;
   setApp(card(el("p", { class: "muted" }, "Laddar…")));
@@ -329,7 +581,7 @@ async function renderAdminList() {
           el("button", { onclick: () => { location.hash = "admin-" + d.id; } }, "Hantera")));
     }) : el("p", { class: "muted" }, "Inga quiz än."),
     create
-  ));
+  ), autoCard());
 }
 
 // ---------- Admin: ett quiz ----------
