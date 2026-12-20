@@ -45,6 +45,9 @@ th,td{text-align:left;padding:8px;border-bottom:1px solid var(--border)}
 .tile.locked{opacity:.3;cursor:default;box-shadow:none}
 .tile.chosen{opacity:1;outline:4px solid var(--text);outline-offset:2px;transform:translateY(3px);box-shadow:none}
 .status{text-align:center;min-height:1.5em;margin:8px 0}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.chip{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:4px 12px}
+.chip.me{border-color:var(--accent);font-weight:600}
 select{font:inherit;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);width:100%;margin:4px 0}
 .fld{display:block;margin:8px 0;color:var(--muted)}
 .row input[type=number]{width:90px;text-align:right}
@@ -110,6 +113,7 @@ let unsub = null;
 let pName = "", pChoice = null, pBusy = false, lastSig = null, lastCtx = null, renderSeq = 0, pollTimer = null;
 // Adminens tillstånd
 let qid = null, savedKey = [], draft = null, editorMsg = null, presTimer = null;
+let lobbyNames = [], lobbyKey = "", unsubLobby = null;
 
 const picksFor = (v, id) => (v && v.byQuiz && v.byQuiz[id]) || (id === "main" && v && v.picks) || {};
 const isQuizDoc = d => d.id !== "key" && Array.isArray((d.data() || {}).questions);
@@ -153,10 +157,13 @@ async function renderParticipant(id, force) {
   if (!db) { setApp(card(el("p", {}, "Quizet kan inte laddas just nu."))); return; }
   if (!uid) { setApp(card(el("h2", {}, "Logga in för att delta"), el("p", { class: "muted" }, "Du behöver vara inloggad för att kunna skicka svar."))); return; }
   const seq = ++renderSeq;
-  const [qSnap, mSnap] = await Promise.all([db.doc("quiz/" + id).get(), db.doc("answers/" + uid).get()]);
+  const [qSnap, mSnap, lSnap] = await Promise.all([db.doc("quiz/" + id).get(), db.doc("answers/" + uid).get(), db.doc("lobby/" + uid).get()]);
   if (seq !== renderSeq) return; // en nyare uppdatering har tagit över
   const quiz = qSnap.exists ? qSnap.data() : null;
   const mine = mSnap.exists ? mSnap.data() : null;
+  const lobbyMe = lSnap.exists ? lSnap.data() : null;
+  const joined = !!(lobbyMe && lobbyMe.quiz === id && lobbyMe.name);
+  const myName = joined ? lobbyMe.name : "";
 
   const cur = quiz && quiz.open ? (quiz.current ?? -1) : -1;
   const q = cur >= 0 && quiz.questions ? quiz.questions[cur] : null;
@@ -166,7 +173,7 @@ async function renderParticipant(id, force) {
   const startedAt = Number(quiz && quiz.startedAt) || 0;
   const timedOn = !!(quiz && quiz.timed) && startedAt > 0;
   const sig = [id, cur, quiz && quiz.open, answered, !!mine, quiz && quiz.title,
-    Array.isArray(quiz && quiz.reveal), timedOn, secs, startedAt].join("|");
+    Array.isArray(quiz && quiz.reveal), timedOn, secs, startedAt, joined, myName, lobbyKey].join("|");
   if (!force && sig === lastSig) return;
   lastSig = sig;
   if (tickTimer) { clearInterval(tickTimer); tickTimer = null; }
@@ -195,28 +202,44 @@ async function renderParticipant(id, force) {
     return;
   }
 
-  if (!q) { setApp(waiting(quiz, "Väntar på nästa fråga…")); return; }
+  if (!quiz.open) { setApp(waiting(quiz, "Quizet är inte öppet än.")); return; }
+
+  // Varje spelare fyller i sitt namn innan quizet börjar
+  if (!joined) {
+    const nameMsg = el("p", { class: "err" });
+    const input = el("input", { placeholder: "Ditt namn", maxlength: "30", value: pName, oninput: e => { pName = e.target.value; } });
+    const joinBtn = el("button", { class: "primary" }, "Gå med");
+    joinBtn.onclick = async () => {
+      const n = pName.trim();
+      if (!n) { nameMsg.textContent = "Skriv ditt namn."; return; }
+      joinBtn.disabled = true;
+      try {
+        await db.doc("lobby/" + uid).set({ quiz: id, name: n, at: new Date().toISOString() });
+        lastSig = null;
+        renderParticipant(id, true);
+      } catch (e) { joinBtn.disabled = false; nameMsg.textContent = "Kunde inte gå med. Försök igen."; }
+    };
+    setApp(card(
+      el("h2", {}, quiz.title || "Quiz"),
+      el("p", { class: "muted" }, "Fyll i ditt namn för att gå med i quizet."),
+      input, nameMsg, joinBtn));
+    return;
+  }
+
+  // Väntrum: alla ser vilka som är med innan quizet börjar
+  if (!q) {
+    const started = mine && Object.keys(picksFor(mine, id)).length > 0;
+    setApp(card(
+      el("h2", {}, quiz.title || "Quiz"),
+      el("p", {}, `Du är med, ${myName}! `, started ? "Väntar på nästa fråga…" : "Väntar på att spelledaren startar quizet…"),
+      el("p", { class: "muted" }, `Spelare som är med (${lobbyNames.length}):`),
+      el("div", { class: "chips" }, lobbyNames.map(n => el("span", { class: "chip" + (n === myName ? " me" : "") }, n)))));
+    return;
+  }
 
   const total = quiz.questions.length;
   const last = cur === total - 1;
   const multi = false; // spelaren väljer alltid ett svar; är flera rätta räknas något av dem
-
-  // Namn först (bara första gången)
-  if (!answered && !(mine && mine.name) && !pName.trim()) {
-    const nameMsg = el("p", { class: "err" });
-    const input = el("input", { placeholder: "Ditt namn", maxlength: "60", oninput: e => { pName = e.target.value; } });
-    setApp(card(
-      el("h2", {}, quiz.title || "Quiz"),
-      el("p", { class: "muted" }, "Vad heter du? Namnet visas för spelledaren."),
-      input,
-      nameMsg,
-      el("button", { class: "primary", onclick: () => {
-        if (!pName.trim()) { nameMsg.textContent = "Skriv ditt namn."; return; }
-        renderParticipant(id, true);
-      } }, "Fortsätt")
-    ));
-    return;
-  }
 
   let errText = "";
   const left = () => timedOn ? Math.max(0, secs - (Date.now() - startedAt) / 1000) : Infinity;
@@ -263,7 +286,7 @@ async function renderParticipant(id, force) {
     pBusy = true; errText = "";
     draw();
     try {
-      const n = (mine && mine.name) || pName.trim();
+      const n = myName;
       const byQuiz = { ...((mine && mine.byQuiz) || {}) };
       byQuiz[id] = { ...picksFor(mine, id), [cur]: multi ? [...sel].sort() : sel[0] };
       await db.doc("answers/" + uid).set({ name: n, byQuiz, at: new Date().toISOString() });
@@ -623,6 +646,10 @@ async function renderAdminQuiz(id) {
   );
   renderPresenter(presenter);
   loadResults();
+  unsubLobby = db.collection("lobby").onSnapshot(snap => {
+    lobbyNames = snap.docs.map(d => d.data() || {}).filter(v => v.quiz === id && v.name).map(v => v.name).sort((a, b) => a.localeCompare(b, "sv"));
+    renderPresenter($("#presenter"));
+  }, () => {});
 }
 
 function manageCard(id) {
@@ -670,6 +697,8 @@ function manageCard(id) {
     }
   }
   async function clearAnswers() {
+    const ls = await db.collection("lobby").get();
+    await Promise.all(ls.docs.filter(d => (d.data() || {}).quiz === id).map(d => db.doc("lobby/" + d.id).delete()));
     const snap = await db.collection("answers").get();
     await Promise.all(snap.docs.map(async d => {
       const v = d.data() || {};
@@ -762,6 +791,7 @@ async function renderPresenter(box) {
     el("p", {}, el("strong", {}, status)),
     counter,
     timerLine,
+    el("p", { class: "muted" }, lobbyNames.length ? `Spelare som gått med (${lobbyNames.length}): ${lobbyNames.join(", ")}` : "Inga spelare har gått med än."),
     el("div", { class: "row" },
       el("button", { disabled: cur <= 0 || total === 0, onclick: () => setCurrent(box, cur - 1) }, "◀ Föregående"),
       el("button", { disabled: cur >= total - 1 || total === 0, onclick: () => setCurrent(box, cur < 0 ? 0 : cur + 1) }, "Nästa ▶"),
@@ -872,6 +902,8 @@ async function loadResults() {
 // ---------- Start ----------
 function route() {
   if (unsub) { unsub(); unsub = null; }
+  if (unsubLobby) { unsubLobby(); unsubLobby = null; }
+  lobbyNames = []; lobbyKey = "";
   if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
   if (presTimer) { clearInterval(presTimer); presTimer = null; }
   lastSig = null;
@@ -881,6 +913,11 @@ function route() {
   else if (h) {
     renderParticipant(h, true);
     if (db) {
+      unsubLobby = db.collection("lobby").onSnapshot(snap => {
+        lobbyNames = snap.docs.map(d => d.data() || {}).filter(v => v.quiz === h && v.name).map(v => v.name).sort((a, b) => a.localeCompare(b, "sv"));
+        lobbyKey = lobbyNames.join("|");
+        renderParticipant(h, false);
+      }, () => {});
       unsub = db.doc("quiz/" + h).onSnapshot(() => renderParticipant(h, false), () => {});
       // Skyddsnät: kontrollera även var 4:e sekund om snapshot-uppdateringen skulle missas
       pollTimer = setInterval(() => { if (!document.hidden) renderParticipant(h, false); }, 4000);
@@ -905,7 +942,10 @@ db = {
       onSnapshot: (next, err) => onSnapshot(r, s => next(wrap(s)), err)
     };
   },
-  collection: p => ({ get: () => getDocs(collection(fs, p)) })
+  collection: p => ({
+    get: () => getDocs(collection(fs, p)),
+    onSnapshot: (next, err) => onSnapshot(collection(fs, p), next, err)
+  })
 };
 
 function refreshUser() {
