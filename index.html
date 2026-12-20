@@ -45,6 +45,7 @@ th,td{text-align:left;padding:8px;border-bottom:1px solid var(--border)}
 .tile.locked{opacity:.3;cursor:default;box-shadow:none}
 .tile.chosen{opacity:1;outline:4px solid var(--text);outline-offset:2px;transform:translateY(3px);box-shadow:none}
 .status{text-align:center;min-height:1.5em;margin:8px 0}
+button.danger,button.primary.danger{background:#c62828;border-color:#c62828;color:#fff}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .chip{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:4px 12px}
 .chip.me{border-color:var(--accent);font-weight:600}
@@ -319,6 +320,15 @@ async function renderParticipant(id, force) {
 }
 
 // ---------- Admin: lista med alla quiz ----------
+function logoutBtn() {
+  if (typeof logoutAdmin !== "function") return null;
+  return el("button", { class: "ghost", onclick: () => logoutAdmin() }, "Logga ut");
+}
+function logoutCard() {
+  const b = logoutBtn();
+  return b ? card(el("div", { class: "row" }, el("span", { class: "muted" }, "Inloggad som admin"), b)) : null;
+}
+
 function adminGate() {
   if (!db) { setApp(card(el("p", {}, "Adminsidan kan inte laddas just nu."))); return false; }
   if (canEdit) return true;
@@ -595,7 +605,7 @@ async function renderAdminList() {
     await db.doc("quiz/" + id).set({ title: "Nytt quiz", open: false, current: -1, questions: [] });
     location.hash = "admin-" + id;
   };
-  setApp(card(
+  setApp(logoutCard(), card(
     el("h2", {}, "Dina quiz"),
     quizzes.length ? quizzes.map(d => {
       const v = d.data();
@@ -638,7 +648,7 @@ async function renderAdminQuiz(id) {
   renderEditor(editor);
 
   setApp(
-    card(el("button", { class: "ghost", onclick: () => { location.hash = "admin"; } }, "← Alla quiz")),
+    card(el("div", { class: "row" }, el("button", { class: "ghost", onclick: () => { location.hash = "admin"; } }, "← Alla quiz"), logoutBtn())),
     card(el("h2", {}, "Presentatör"), presenter),
     card(el("h2", {}, "Redigera quiz"), editor),
     card(
@@ -681,21 +691,21 @@ function manageCard(id) {
         el("p", {}, "Alla svar för det här quizet raderas och frågan döljs. Vill du börja om?"),
         el("div", { class: "row" },
           el("button", { onclick: () => show("idle") }, "Avbryt"),
-          el("button", { class: "primary", onclick: doReset }, "Ja, börja om")));
+          el("button", { class: "primary danger", onclick: doReset }, "Ja, börja om")));
     } else if (state === "delete") {
       box.replaceChildren(
         el("p", {}, "Quizet och alla dess svar raderas för alltid. Är du säker?"),
         el("div", { class: "row" },
           el("button", { onclick: () => show("idle") }, "Avbryt"),
-          el("button", { class: "primary", onclick: doDelete }, "Ja, ta bort")));
+          el("button", { class: "primary danger", onclick: doDelete }, "Ja, ta bort")));
     } else {
       box.replaceChildren(
         el("p", { class: "muted" }, "Deltagarlänk för det här quizet:"),
         el("input", { value: link, readonly: true, onclick: e => e.target.select() }),
         el("button", { class: "primary", onclick: shareLink }, "Dela länk"),
         el("div", { class: "row" },
-          el("button", { onclick: () => show("reset") }, "Börja om"),
-          el("button", { onclick: () => show("delete") }, "Ta bort quiz")),
+          el("button", { class: "danger", onclick: () => show("reset") }, "Börja om"),
+          el("button", { class: "danger", onclick: () => show("delete") }, "Ta bort quiz")),
         msg);
     }
   }
@@ -830,7 +840,7 @@ function renderEditor(box) {
       el("div", { class: "qedit" },
         el("div", { class: "row" },
           el("strong", {}, `Fråga ${qi + 1}`),
-          el("button", { class: "ghost", onclick: () => { draft.questions.splice(qi, 1); renderEditor(box); } }, "Ta bort")),
+          el("button", { class: "ghost danger", onclick: () => { draft.questions.splice(qi, 1); renderEditor(box); } }, "Ta bort")),
         el("input", { value: q.q, placeholder: "Frågetext", oninput: e => { q.q = e.target.value; } }),
         q.options.map((o, oi) =>
           el("label", { class: "opt" },
@@ -959,6 +969,13 @@ function refreshUser() {
   uid = u ? u.uid : null;
   canEdit = !!(u && u.email && u.emailVerified &&
     u.email.toLowerCase() === ADMIN_EMAIL.toLowerCase());
+}
+
+async function logoutAdmin() {
+  await signOut(auth);
+  await signInAnonymously(auth);
+  refreshUser();
+  route();
 }
 
 async function loginAdmin() {
