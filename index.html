@@ -560,9 +560,117 @@ const EXTRA = {
 };
 for (const t of Object.keys(EXTRA)) for (const l of Object.keys(EXTRA[t])) BANK[t][l].push(...EXTRA[t][l]);
 
+// ---------- Nya teman: Historia och Nutid + mixar ----------
+BANK["Historia"] = {
+  "Enkel": [
+    ["Vilka byggde pyramiderna i Giza?", ["Egyptierna", "Romarna", "Vikingarna", "Grekerna"], 0],
+    ["Vad kallades nordborna som seglade i långskepp?", ["Vikingar", "Pirater", "Riddare", "Cowboys"], 0],
+    ["Vilken stad var huvudstad i det romerska riket?", ["Rom", "Paris", "Aten", "Stockholm"], 0],
+    ["Vilket material gjordes verktyg av under stenåldern?", ["Sten", "Plast", "Stål", "Glas"], 0],
+    ["Vad kallas de stora byggnader där kungar och riddare bodde under medeltiden?", ["Borgar", "Skyskrapor", "Lägenheter", "Kojor"], 0],
+    ["Vilket fartyg sjönk 1912 efter att ha krockat med ett isberg?", ["Titanic", "Vasa", "Bounty", "Santa Maria"], 0],
+    ["Vilket krigsskepp sjönk på sin jungfrufärd i Stockholm 1628?", ["Vasa", "Titanic", "Mary Rose", "Victoria"], 0],
+    ["Vilket land byggde Kinesiska muren?", ["Kina", "Japan", "Indien", "Egypten"], 0],
+    ["Vilket djur red riddarna på?", ["Häst", "Elefant", "Kamel", "Zebra"], 0],
+    ["Vilken kung brukar kallas grundare av det moderna Sverige på 1500-talet?", ["Gustav Vasa", "Karl XII", "Oscar I", "Carl XVI Gustaf"], 0],
+    ["Napoleon blev kejsare i vilket land?", ["Frankrike", "Spanien", "Sverige", "Italien"], 0],
+    ["Vad kallas vetenskapen som gräver fram och studerar gamla lämningar?", ["Arkeologi", "Astronomi", "Biologi", "Geografi"], 0]
+  ],
+  "Medel": [
+    ["Vilket år började andra världskriget?", ["1939", "1914", "1945", "1929"], 0],
+    ["Vilket år föll Berlinmuren?", ["1989", "1961", "1975", "2001"], 0],
+    ["Vem var USA:s första president?", ["George Washington", "Abraham Lincoln", "Thomas Jefferson", "John Adams"], 0],
+    ["Vilken uppfinning av Gutenberg på 1400-talet gjorde det lättare att sprida böcker?", ["Boktryckarkonsten", "Telefonen", "Glödlampan", "Ångmaskinen"], 0],
+    ["Vilken svensk kung stupade i Norge 1718?", ["Karl XII", "Gustav III", "Karl X Gustav", "Karl XIV Johan"], 0],
+    ["Vilket år började franska revolutionen?", ["1789", "1815", "1700", "1848"], 0],
+    ["Vem ledde Indiens icke-våldsamma kamp för självständighet?", ["Mahatma Gandhi", "Nelson Mandela", "Winston Churchill", "Che Guevara"], 0],
+    ["Vilken vulkan begravde Pompeji år 79?", ["Vesuvius", "Etna", "Fuji", "Krakatoa"], 0],
+    ["Vem var den siste tsaren i Ryssland?", ["Nikolaj II", "Peter den store", "Stalin", "Lenin"], 0],
+    ["Vilket år landade människor på månen första gången?", ["1969", "1959", "1975", "1981"], 0],
+    ["Vem förlorade slaget vid Waterloo 1815?", ["Napoleon Bonaparte", "Ludvig XIV", "Karl den store", "Julius Caesar"], 0],
+    ["Vilken svensk drottning abdikerade 1654?", ["Kristina", "Margareta", "Ulrika Eleonora", "Victoria"], 0]
+  ],
+  "Svår": [
+    ["Vilket år slöts freden i Westfalen som avslutade trettioåriga kriget?", ["1648", "1618", "1700", "1560"], 0],
+    ["Vilket år bildades Kalmarunionen?", ["1397", "1523", "1250", "1617"], 0],
+    ["Vilken svensk kung stupade i slaget vid Lützen 1632?", ["Gustav II Adolf", "Karl XII", "Gustav Vasa", "Erik XIV"], 0],
+    ["Vilket år slutade första världskriget?", ["1918", "1914", "1920", "1945"], 0],
+    ["Vilken ledare styrde Sovjetunionen under andra världskriget?", ["Josef Stalin", "Lenin", "Chrusjtjov", "Gorbatjov"], 0],
+    ["Vilket år blev Sverige medlem i EU?", ["1995", "1991", "2000", "1986"], 0],
+    ["Vad kallas det egyptiska skriftsystemet med bildtecken?", ["Hieroglyfer", "Runor", "Kilskrift", "Latinska bokstäver"], 0],
+    ["Vilket skriftspråk användes av vikingarna?", ["Runor", "Hieroglyfer", "Kilskrift", "Braille"], 0],
+    ["Vem blev den förste romerske kejsaren?", ["Augustus", "Nero", "Caesar", "Hadrianus"], 0],
+    ["Vilket slag 1066 ledde till att normanderna erövrade England?", ["Slaget vid Hastings", "Slaget vid Waterloo", "Slaget vid Lützen", "Slaget vid Poltava"], 0],
+    ["Vilket år erövrades Konstantinopel av osmanerna?", ["1453", "1492", "1389", "1517"], 0],
+    ["Vilken svensk kung avsattes 1809?", ["Gustav IV Adolf", "Karl XIII", "Gustav III", "Karl XII"], 0]
+  ]
+};
+BANK["Nutid"] = {
+  "Enkel": [
+    ["Vilken apparat bär man i fickan för att ringa och surfa?", ["Mobiltelefon", "Skrivmaskin", "Kassettbandspelare", "Telegraf"], 0],
+    ["Vad heter Sveriges huvudstad?", ["Stockholm", "Göteborg", "Malmö", "Uppsala"], 0],
+    ["Vilken planet bor vi på?", ["Jorden", "Mars", "Venus", "Jupiter"], 0],
+    ["Vilket språk talas i Spanien?", ["Spanska", "Franska", "Tyska", "Italienska"], 0],
+    ["Vad kallas en bil som kan köra själv utan förare?", ["Självkörande bil", "Ångtåg", "Cykel", "Segelbåt"], 0],
+    ["Vad används solpaneler till?", ["Göra el av solljus", "Tvätta kläder", "Odla potatis", "Mäta tid"], 0],
+    ["Vilket land ligger väster om Sverige?", ["Norge", "Finland", "Danmark", "Tyskland"], 0],
+    ["Vilken är världens största kontinent?", ["Asien", "Afrika", "Europa", "Australien"], 0],
+    ["Vilken är världens största ocean?", ["Stilla havet", "Atlanten", "Indiska oceanen", "Norra ishavet"], 0],
+    ["Vad kallas energi som kommer från vinden?", ["Vindkraft", "Kolkraft", "Kärnkraft", "Vattenkraft"], 0],
+    ["Vilken valuta används i Sverige?", ["Kronor", "Euro", "Dollar", "Pund"], 0],
+    ["Vilken app används för korta videoklipp och ägs av ByteDance?", ["TikTok", "Facebook", "LinkedIn", "Skype"], 0]
+  ],
+  "Medel": [
+    ["Vilket land har störst yta i världen?", ["Ryssland", "Kina", "USA", "Kanada"], 0],
+    ["Vilken valuta används i många EU-länder?", ["Euro", "Dollar", "Pund", "Yen"], 0],
+    ["Vad står förkortningen AI för?", ["Artificiell intelligens", "Automatisk information", "Avancerad internet", "Alternativ ingång"], 0],
+    ["Vilket företag tillverkar iPhone?", ["Apple", "Samsung", "Sony", "Nokia"], 0],
+    ["Vilken musiktjänst grundades i Stockholm?", ["Spotify", "Netflix", "YouTube", "Deezer"], 0],
+    ["Vilken internationell organisation har sitt huvudsäte i New York och arbetar för fred?", ["FN", "NATO", "EU", "OS"], 0],
+    ["Vilken gas orsakar mest klimatpåverkan när vi bränner fossila bränslen?", ["Koldioxid", "Syre", "Kväve", "Helium"], 0],
+    ["Vad är Australiens huvudstad?", ["Canberra", "Sydney", "Melbourne", "Perth"], 0],
+    ["Vad heter Sveriges parlament?", ["Riksdagen", "Kommunfullmäktige", "Folketinget", "Stortinget"], 0],
+    ["Vem grundade Nobelpriset?", ["Alfred Nobel", "Anders Celsius", "Carl von Linné", "Lars Magnus Ericsson"], 0],
+    ["Vilken sökmotor används mest i världen?", ["Google", "Bing", "Yahoo", "DuckDuckGo"], 0],
+    ["Vad kallas det när data lagras på servrar som man når via internet?", ["Molnet", "Disketten", "Kassetten", "Hålkortet"], 0]
+  ],
+  "Svår": [
+    ["Hur många länder är medlemmar i EU?", ["27", "28", "25", "30"], 0],
+    ["Vilket år infördes euron som kontanter?", ["2002", "1999", "1995", "2008"], 0],
+    ["Vilket år lanserades den första iPhonen?", ["2007", "2001", "2010", "2004"], 0],
+    ["Vilket år grundades Spotify?", ["2006", "2001", "2010", "2013"], 0],
+    ["Vilken byggnad är världens högsta?", ["Burj Khalifa", "Eiffeltornet", "Empire State Building", "Taipei 101"], 0],
+    ["Vilken stad har FN:s europeiska kontor?", ["Genève", "Bryssel", "Wien", "Haag"], 0],
+    ["Vad heter EU:s gemensamma centralbank?", ["Europeiska centralbanken", "Riksbanken", "IMF", "Världsbanken"], 0],
+    ["Vilket år trädde Sveriges nuvarande regeringsform i kraft?", ["1975", "1809", "1920", "2000"], 0],
+    ["Vilken är Sveriges största sjö?", ["Vänern", "Vättern", "Mälaren", "Hjälmaren"], 0],
+    ["Vilket år blev Sverige medlem i NATO?", ["2024", "2022", "1949", "2019"], 0],
+    ["Vem skapade datorspelet Minecraft?", ["Markus Persson", "Daniel Ek", "Niklas Zennström", "Linus Torvalds"], 0],
+    ["Vad heter Europas rymdorganisation?", ["ESA", "NASA", "ISRO", "JAXA"], 0]
+  ]
+};
+
+// Mixar plockar frågor från flera teman
+const MIXES = { "Mix: alla teman": null, "Mix: historia och nutid": ["Historia", "Nutid"] };
+const themePool = (t, l) => (t in BANK ? [t] : (MIXES[t] || Object.keys(BANK))).flatMap(n => BANK[n][l]);
+
+// Kom ihåg vilka frågor som redan använts (på den här enheten) och undvik dem tills alla är använda
+function usedLoad() { try { return JSON.parse(localStorage.getItem("quizUsed") || "{}"); } catch (e) { return {}; } }
+function usedSave(u) { try { localStorage.setItem("quizUsed", JSON.stringify(u)); } catch (e) { /* ignoreras */ } }
+const shuffleArr = a => [...a].sort(() => Math.random() - 0.5);
+function pickQuestions(t, l, n) {
+  const all = themePool(t, l);
+  const used = usedLoad();
+  const pool = [...shuffleArr(all.filter(x => !used[x[0]])), ...shuffleArr(all.filter(x => used[x[0]]))].slice(0, n);
+  pool.forEach(x => { used[x[0]] = 1; });
+  if (all.every(x => used[x[0]])) all.forEach(x => { delete used[x[0]]; });
+  usedSave(used);
+  return pool;
+}
+
 function autoCard() {
   const fld = (label, sel) => el("label", { class: "fld" }, label, sel);
-  const themeSel = el("select", {}, Object.keys(BANK).map(t => el("option", { value: t }, t)));
+  const themeSel = el("select", {}, [...Object.keys(BANK), ...Object.keys(MIXES)].map(t => el("option", { value: t }, t)));
   const levelSel = el("select", {}, ["Enkel", "Medel", "Svår"].map(l => el("option", { value: l }, l)));
   const countSel = el("select", {}, [4, 6, 8, 10, 12].map(n => el("option", { value: n, selected: n === 12 }, String(n))));
   const msg = el("p", { class: "muted" });
@@ -571,7 +679,7 @@ function autoCard() {
     go.disabled = true; msg.textContent = "Skapar…";
     try {
       const t = themeSel.value, l = levelSel.value, n = Number(countSel.value);
-      const pool = [...BANK[t][l]].sort(() => Math.random() - 0.5).slice(0, n);
+      const pool = pickQuestions(t, l, n);
       const questions = [], key = [];
       pool.forEach(([q, opts, ci]) => {
         const order = [0, 1, 2, 3].sort(() => Math.random() - 0.5);
@@ -588,7 +696,7 @@ function autoCard() {
   };
   return card(
     el("h2", {}, "Skapa quiz automatiskt"),
-    el("p", { class: "muted" }, "Välj tema, nivå och antal frågor. Du kan redigera frågorna efteråt."),
+    el("p", { class: "muted" }, "Välj tema, nivå och antal frågor. Frågor du redan fått undviks tills alla har använts (på den här enheten). Du kan redigera frågorna efteråt."),
     fld("Tema", themeSel), fld("Nivå", levelSel), fld("Antal frågor", countSel),
     go, msg);
 }
